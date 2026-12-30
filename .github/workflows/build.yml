@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -15,13 +14,32 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Build Android APK
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Android tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
         run: |
-          docker run --rm \
-            -v "$PWD":/root/src \
-            -w /root/src \
-            notfl3/cargo-apk \
-            cargo quad-apk build --release
+          sdkmanager "ndk;27.2.12479018"
+
+      - name: Configure Android
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      - name: Install Rust target
+        run: |
+          rustup target add aarch64-linux-android
+
+      - name: Install cargo-quad-apk
+        run: |
+          cargo install --git https://github.com/hoklims/cargo-quad-apk
+
+      - name: Build APK
+        run: |
+          cargo quad-apk build --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
